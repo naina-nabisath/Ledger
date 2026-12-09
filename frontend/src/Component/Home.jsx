@@ -1,8 +1,14 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
+import { useEffect } from 'react';
 
 function Home() {
 
-    const [Details, setDetails] = useState([])
+    useEffect(() => {
+        fetch('http://localhost:5000/api/test')
+            .then(response => response.json())
+    }, []);
+
+    const [Details, setDetails] = useState([]);
     const [showForm, setShowForm] = useState(false);
     const [transactionType, setTransactionType] = useState("credit");
 
@@ -45,19 +51,31 @@ function Home() {
         setShowForm(false)
     }
 
-    const totalCredit = Details.reduce((total, item)=>{
+    const totalCredit = Details.reduce((total, item) => {
         return total + Number(item.credit || 0);
     }, 0);
-
     console.log("Total Credit: ", totalCredit);
 
-    const totalDebit = Details.reduce((total, item)=>{
+    const totalDebit = Details.reduce((total, item) => {
         return total + Number(item.debit || 0);
     }, 0);
-
     console.log("Total Debit", totalDebit);
 
     const total = totalCredit - totalDebit;
+
+    const handleBackend = async () => {
+        try {
+            const response = await fetch(
+                'http://localhost:5000/api/test'
+            )
+
+            const data = await response.json();
+            console.log("Data", data);
+
+        } catch (error) {
+            console.log("Backend error: ", error)
+        }
+    }
 
     return (
         <div>
@@ -68,33 +86,41 @@ function Home() {
                         Sanitary
                     </span>
                 </h1>
+                <button onClick={handleBackend}
+                    className='text-white font-bold text-3xl'>
+                    Backend
+                </button>
             </nav>
 
             <main className='flex flex-col justify-around text-white bg-[#23466D] h-fit px-5 py-10'>
                 <table className='w-full'>
-                    <tr className='border-2'>
-                        <th>SI.No</th>
-                        <th>Date</th>
-                        <th>Credit</th>
-                        <th>Debit</th>
-                        <th>Bank</th>
-                        <th>Quantity</th>
-                    </tr>
-                    {Details.map((items, index) => (
-                        <tr key={index}
-                            className='font-bold text-center'>
-                            <td>{items.id}</td>
-                            <td>{items.date}</td>
-                            <td>{items.credit}</td>
-                            <td>{items.debit}</td>
-                            <td>{items.bank}</td>
-                            <td>{items.quantity}</td>
+                    <thead>
+                        <tr className='border-2'>
+                            <th>SI.No</th>
+                            <th>Date</th>
+                            <th>Credit</th>
+                            <th>Debit</th>
+                            <th>Bank</th>
+                            <th>Quantity</th>
                         </tr>
-                    ))}
+                    </thead>
+                    <tbody>
+                        {Details.map((items, index) => (
+                            <tr key={index}
+                                className='font-bold text-center'>
+                                <td>{items.id}</td>
+                                <td>{items.date}</td>
+                                <td>{items.credit}</td>
+                                <td>{items.debit}</td>
+                                <td>{items.bank}</td>
+                                <td>{items.quantity}</td>
+                            </tr>
+                        ))}
+                    </tbody>
                 </table>
                 <div className='flex justify-between text-2xl font-bold m-5'>
                     <h1 className='text-[#f59e0b]'>
-                        {total}
+                        Balance :  {total}
                     </h1>
                     <button onClick={() => setShowForm(!showForm)}
                         className='border-2 rounded-2xl p-2 bg-[#f59e0b] border-[#f59e0b] hover:bg-[#142B4A] hover:border-[#142B4A]'>
