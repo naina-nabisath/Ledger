@@ -3,9 +3,30 @@ import { useEffect } from 'react';
 
 function Home() {
 
+    const fetchDetails = async () => {
+        try {
+            const response = await fetch(
+                'http://localhost:5000/api/items/get'
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Failed to fetch")
+            }
+
+            setDetails(result.data);
+        }
+        catch (error) {
+            console.log("Fetch error", error);
+        }
+    }
+
     useEffect(() => {
         fetch('http://localhost:5000/api/test')
             .then(response => response.json())
+
+        fetchDetails();
     }, []);
 
     const [Details, setDetails] = useState([]);
@@ -27,7 +48,7 @@ function Home() {
         })
     }
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         const newDetails = {
             id: Details.length + 1,
             date: newRow.date,
@@ -36,20 +57,44 @@ function Home() {
             bank: transactionType === "debit" ? newRow.bank : "",
             quantity: transactionType === "credit" ? newRow.quantity : ""
         }
+        try {
+            const response = await fetch(
+                `http://localhost:5000/api/items/add`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(newDetails)
+                }
+            );
 
-        setDetails([...Details, newDetails])
+            const result = await response.json();
 
-        setNewRow({
-            date: "",
-            credit: "",
-            debit: "",
-            bank: "",
-            quantity: ""
-        })
+            if (!response.ok) {
+                throw new Error(result.message || "Failed to save");
+            }
 
-        setTransactionType("credit")
-        setShowForm(false)
-    }
+            setDetails(prev => [...prev, result.data]);
+
+            setNewRow({
+                date: "",
+                credit: "",
+                debit: "",
+                bank: "",
+                quantity: ""
+            });
+
+            setTransactionType("credit");
+            setShowForm(false);
+
+            alert("Record saved successfully!");
+
+        } catch (error) {
+            console.log("Error:", error);
+            alert(error.message);
+        }
+    };
 
     const totalCredit = Details.reduce((total, item) => {
         return total + Number(item.credit || 0);
@@ -63,20 +108,6 @@ function Home() {
 
     const total = totalCredit - totalDebit;
 
-    const handleBackend = async () => {
-        try {
-            const response = await fetch(
-                'http://localhost:5000/api/test'
-            )
-
-            const data = await response.json();
-            console.log("Data", data);
-
-        } catch (error) {
-            console.log("Backend error: ", error)
-        }
-    }
-
     return (
         <div>
             <nav className='bg-[#142B4A] p-5'>
@@ -86,10 +117,6 @@ function Home() {
                         Sanitary
                     </span>
                 </h1>
-                <button onClick={handleBackend}
-                    className='text-white font-bold text-3xl'>
-                    Backend
-                </button>
             </nav>
 
             <main className='flex flex-col justify-around text-white bg-[#23466D] h-fit px-5 py-10'>
@@ -127,17 +154,13 @@ function Home() {
                         Add+
                     </button>
                 </div>
-
                 {showForm && (
                     <div className='w-full flex flex-col justify-center items-center'>
                         <div className='border-2 rounded-2xl p-5 flex flex-col gap-2'>
-
                             <h2 className='text-[#D6AD60] text-3xl font-bold text-center'>
                                 Add New Record
                             </h2>
-
                             <div className='grid gap-5'>
-
                                 <div className='flex justify-between border-2 rounded-2xl p-2'>
                                     <label htmlFor="date">Date :</label>
                                     <input
@@ -148,7 +171,6 @@ function Home() {
                                         onChange={handleChange}
                                     />
                                 </div>
-
                                 <div className='flex justify-between border-2 rounded-2xl p-2'>
                                     <label htmlFor="money">Type :</label>
                                     <select
@@ -173,7 +195,6 @@ function Home() {
                                         className='w-24'
                                     />
                                 </div>
-
                                 {transactionType === "credit" && (
                                     <div className='flex justify-between border-2 rounded-2xl p-2'>
                                         <label htmlFor="quantity">Quantity :</label>
@@ -188,7 +209,6 @@ function Home() {
                                         />
                                     </div>
                                 )}
-
                                 {transactionType === "debit" && (
                                     <div className='flex justify-between border-2 rounded-2xl p-2'>
                                         <label htmlFor="bank">Bank :</label>
@@ -204,9 +224,7 @@ function Home() {
                                         </select>
                                     </div>
                                 )}
-
                             </div>
-
                             <div className='flex justify-center'>
                                 <button
                                     onClick={handleSubmit}
@@ -215,11 +233,9 @@ function Home() {
                                     Submit
                                 </button>
                             </div>
-
                         </div>
                     </div>
                 )}
-
             </main>
         </div>
     )
