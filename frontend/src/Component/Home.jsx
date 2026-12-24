@@ -1,7 +1,28 @@
-import { useState } from 'react'
-import { useEffect } from 'react';
+
+import { useState, useEffect } from 'react';
+import { Pencil, Trash, Check, X } from 'lucide-react';
 
 function Home() {
+    const [Details, setDetails] = useState([]);
+    const [showForm, setShowForm] = useState(false);
+    const [transactionType, setTransactionType] = useState("credit");
+    const [editingId, setEditingId] = useState(null);
+
+    const [newRow, setNewRow] = useState({
+        date: "",
+        credit: "",
+        debit: "",
+        bank: "",
+        quantity: ""
+    });
+
+    const [editRow, setEditRow] = useState({
+        date: "",
+        credit: "",
+        debit: "",
+        bank: "",
+        quantity: ""
+    });
 
     const fetchDetails = async () => {
         try {
@@ -12,54 +33,38 @@ function Home() {
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.message || "Failed to fetch")
+                throw new Error(result.message || "Failed to fetch");
             }
 
             setDetails(result.data);
+        } catch (error) {
+            console.log("Fetch error:", error);
         }
-        catch (error) {
-            console.log("Fetch error", error);
-        }
-    }
+    };
 
     useEffect(() => {
-        fetch('http://localhost:5000/api/test')
-            .then(response => response.json())
-
         fetchDetails();
     }, []);
-
-    const [Details, setDetails] = useState([]);
-    const [showForm, setShowForm] = useState(false);
-    const [transactionType, setTransactionType] = useState("credit");
-
-    const [newRow, setNewRow] = useState({
-        date: "",
-        credit: "",
-        debit: "",
-        bank: "",
-        quantity: "",
-    })
 
     const handleChange = (e) => {
         setNewRow({
             ...newRow,
             [e.target.name]: e.target.value
-        })
-    }
+        });
+    };
 
     const handleSubmit = async () => {
         const newDetails = {
-            id: Details.length + 1,
             date: newRow.date,
-            credit: transactionType === "credit" ? newRow.credit : "",
-            debit: transactionType === "debit" ? newRow.debit : "",
+            credit: transactionType === "credit" ? Number(newRow.credit) : 0,
+            debit: transactionType === "debit" ? Number(newRow.debit) : 0,
             bank: transactionType === "debit" ? newRow.bank : "",
-            quantity: transactionType === "credit" ? newRow.quantity : ""
-        }
+            quantity: transactionType === "credit" ? Number(newRow.quantity) : 0
+        };
+
         try {
             const response = await fetch(
-                `http://localhost:5000/api/items/add`,
+                'http://localhost:5000/api/items/add',
                 {
                     method: 'POST',
                     headers: {
@@ -96,15 +101,102 @@ function Home() {
         }
     };
 
+const handleEdit = (item) => {
+    setEditingId(item._id);
+
+    setEditRow({
+        date: item.date ? item.date.slice(0, 10) : "",
+        credit: item.credit ?? 0,
+        debit: item.debit ?? 0,
+        bank: item.bank ?? "",
+        quantity: item.quantity ?? 0
+    });
+};
+
+    const handleEditChange = (e) => {
+        setEditRow({
+            ...editRow,
+            [e.target.name]: e.target.value
+        });
+    };
+
+   const handleUpdate = async (id) => {
+    try {
+        const response = await fetch(
+            `http://localhost:5000/api/items/update/${id}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    date: editRow.date,
+                    credit: Number(editRow.credit),
+                    debit: Number(editRow.debit),
+                    bank: editRow.bank,
+                    quantity: Number(editRow.quantity)
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Failed to update");
+        }
+
+        setDetails((prev) =>
+            prev.map((item) =>
+                item._id === id ? result.data : item
+            )
+        );
+
+        setEditingId(null);
+
+        alert("Record updated successfully!");
+
+    } catch (error) {
+        console.error("Update error:", error);
+        alert(error.message);
+    }
+};
+
+    const handleCancel = () => {
+        setEditingId(null);
+    };
+
+    const handleDelete = async (id) => {
+        if (!window.confirm("Are you sure you want to delete this row?")) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `http://localhost:5000/api/items/delete/${id}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to delete record");
+            }
+
+            setDetails((prev) =>
+                prev.filter((item) => item._id !== id)
+            );
+        } catch (error) {
+            console.error("Delete error:", error);
+        }
+    };
+
     const totalCredit = Details.reduce((total, item) => {
         return total + Number(item.credit || 0);
     }, 0);
-    console.log("Total Credit: ", totalCredit);
 
     const totalDebit = Details.reduce((total, item) => {
         return total + Number(item.debit || 0);
     }, 0);
-    console.log("Total Debit", totalDebit);
 
     const total = totalCredit - totalDebit;
 
@@ -119,108 +211,188 @@ function Home() {
                 </h1>
             </nav>
 
-            <main className='flex flex-col justify-around text-white bg-[#23466D] h-fit px-5 py-10'>
-                <table className='w-full'>
-                    <thead>
-                        <tr className='border-2'>
-                            <th>SI.No</th>
-                            <th>Date</th>
-                            <th>Credit</th>
-                            <th>Debit</th>
-                            <th>Bank</th>
-                            <th>Quantity</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {Details.map((items, index) => (
-                            <tr key={index}
-                                className='font-bold text-center'>
-                                <td>{items.id}</td>
-                                <td>{items.date}</td>
-                                <td>{items.credit}</td>
-                                <td>{items.debit}</td>
-                                <td>{items.bank}</td>
-                                <td>{items.quantity}</td>
+            <main className='flex flex-col justify-around text-white bg-[#23466D] min-h-screen px-5 py-10'>
+
+                <div className='overflow-x-auto'>
+                    <table className='w-full'>
+                        <thead>
+                            <tr className='border-2'>
+                                <th>SI.No</th>
+                                <th>Date</th>
+                                <th>Credit</th>
+                                <th>Debit</th>
+                                <th>Bank</th>
+                                <th>Quantity</th>
+                                <th>Action</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
-                <div className='flex justify-between text-2xl font-bold m-5'>
+                        </thead>
+
+                        <tbody>
+                            {Details.map((items, index) => (
+                                <tr key={items._id}
+                                    className='font-bold text-center'>
+                                    <td>{index + 1}</td>
+                                    {editingId === items._id ? (
+                                        <>
+                                            <td>
+                                                <input
+                                                    type='date'
+                                                    name='date'
+                                                    value={editRow.date}
+                                                    onChange={handleEditChange}
+                                                    className='w-32 text-black p-1 rounded'
+                                                />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type='number'
+                                                    name='credit'
+                                                    value={editRow.credit}
+                                                    onChange={handleEditChange}
+                                                    className='w-24 text-black p-1 rounded'
+                                                />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type='number'
+                                                    name='debit'
+                                                    value={editRow.debit}
+                                                    onChange={handleEditChange}
+                                                    className='w-24 text-black p-1 rounded'
+                                                />
+                                            </td>
+                                            <td>
+                                                <select
+                                                    name='bank'
+                                                    value={editRow.bank}
+                                                    onChange={handleEditChange}
+                                                    className='text-black p-1 rounded'
+                                                >
+                                                    <option value=''>Select Bank</option>
+                                                    <option value='hdfc'>HDFC</option>
+                                                    <option value='axis'>AXIS</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type='number'
+                                                    name='quantity'
+                                                    value={editRow.quantity}
+                                                    onChange={handleEditChange}
+                                                    className='w-20 text-black p-1 rounded'
+                                                />
+                                            </td>
+                                            <td className='flex gap-2 justify-center p-2'>
+                                                <button onClick={() => handleUpdate(items._id)}
+                                                    className='text-green-400'>
+                                                    <Check size={20} />
+                                                </button>
+                                                <button onClick={handleCancel}
+                                                    className='text-red-400'>
+                                                    <X size={20} />
+                                                </button>
+                                            </td>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <td>{items.date?.slice(0, 10)}</td>
+                                            <td>{items.credit}</td>
+                                            <td>{items.debit}</td>
+                                            <td>{items.bank}</td>
+                                            <td>{items.quantity}</td>
+                                            <td className='flex gap-2 justify-center p-2'>
+                                                <button onClick={() => handleEdit(items)}>
+                                                    <Pencil size={20} stroke='blue' />
+                                                </button>
+                                                <button onClick={() => handleDelete(items._id)}>
+                                                    <Trash size={20} stroke='red' />
+                                                </button>
+                                            </td>
+                                        </>
+                                    )}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <div className='flex justify-between items-center text-2xl font-bold m-5'>
                     <h1 className='text-[#f59e0b]'>
-                        Balance :  {total}
+                        Balance : {total}
                     </h1>
-                    <button onClick={() => setShowForm(!showForm)}
-                        className='border-2 rounded-2xl p-2 bg-[#f59e0b] border-[#f59e0b] hover:bg-[#142B4A] hover:border-[#142B4A]'>
+                    <button
+                        onClick={() => setShowForm(!showForm)}
+                        className='border-2 rounded-2xl p-2 bg-[#f59e0b] border-[#f59e0b] hover:bg-[#142B4A] hover:border-[#142B4A]'
+                    >
                         Add+
                     </button>
                 </div>
                 {showForm && (
                     <div className='w-full flex flex-col justify-center items-center'>
                         <div className='border-2 rounded-2xl p-5 flex flex-col gap-2'>
+
                             <h2 className='text-[#D6AD60] text-3xl font-bold text-center'>
                                 Add New Record
                             </h2>
                             <div className='grid gap-5'>
                                 <div className='flex justify-between border-2 rounded-2xl p-2'>
-                                    <label htmlFor="date">Date :</label>
+                                    <label htmlFor='date'>Date :</label>
                                     <input
-                                        id="date"
-                                        type="date"
-                                        name="date"
+                                        id='date'
+                                        type='date'
+                                        name='date'
                                         value={newRow.date}
                                         onChange={handleChange}
                                     />
                                 </div>
                                 <div className='flex justify-between border-2 rounded-2xl p-2'>
-                                    <label htmlFor="money">Type :</label>
+                                    <label htmlFor='money'>Type :</label>
                                     <select
-                                        id="money"
+                                        id='money'
                                         value={transactionType}
                                         onChange={(e) => setTransactionType(e.target.value)}
                                     >
-                                        <option value="credit">Credit</option>
-                                        <option value="debit">Debit</option>
+                                        <option value='credit'>Credit</option>
+                                        <option value='debit'>Debit</option>
                                     </select>
                                 </div>
-
                                 <div className='flex justify-between border-2 rounded-2xl p-2'>
-                                    <label htmlFor="amount">Amount :</label>
+                                    <label htmlFor='amount'>Amount :</label>
                                     <input
-                                        id="amount"
-                                        type="number"
+                                        id='amount'
+                                        type='number'
                                         name={transactionType}
                                         value={newRow[transactionType]}
                                         onChange={handleChange}
-                                        placeholder="Amount"
+                                        placeholder='Amount'
                                         className='w-24'
                                     />
                                 </div>
                                 {transactionType === "credit" && (
                                     <div className='flex justify-between border-2 rounded-2xl p-2'>
-                                        <label htmlFor="quantity">Quantity :</label>
+                                        <label htmlFor='quantity'>Quantity :</label>
                                         <input
-                                            id="quantity"
-                                            type="number"
-                                            name="quantity"
+                                            id='quantity'
+                                            type='number'
+                                            name='quantity'
                                             value={newRow.quantity}
                                             onChange={handleChange}
-                                            placeholder="Quantity"
+                                            placeholder='Quantity'
                                             className='w-24'
                                         />
                                     </div>
                                 )}
                                 {transactionType === "debit" && (
                                     <div className='flex justify-between border-2 rounded-2xl p-2'>
-                                        <label htmlFor="bank">Bank :</label>
+                                        <label htmlFor='bank'>Bank :</label>
                                         <select
-                                            name="bank"
-                                            id="bank"
+                                            name='bank'
+                                            id='bank'
                                             value={newRow.bank}
                                             onChange={handleChange}
                                         >
-                                            <option value="">Select Bank</option>
-                                            <option value="hdfc">HDFC</option>
-                                            <option value="axis">AXIS</option>
+                                            <option value=''>Select Bank</option>
+                                            <option value='hdfc'>HDFC</option>
+                                            <option value='axis'>AXIS</option>
                                         </select>
                                     </div>
                                 )}
@@ -238,7 +410,7 @@ function Home() {
                 )}
             </main>
         </div>
-    )
+    );
 }
 
-export default Home
+export default Home;

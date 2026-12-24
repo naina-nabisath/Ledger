@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 
 const detailSchema = new mongoose.Schema(
     {
+        id: {
+            type: Number,
+            required: true
+        },
         date:{
             type: Date,
             required: true

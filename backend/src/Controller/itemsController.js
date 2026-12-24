@@ -3,21 +3,23 @@ import Details from "../Model/itemsModel.js";
 
 const addDetails = async (req, res) => {
     try {
-        const details = await Details.create({
-            date: req.body.date,
-            credit: req.body.credit,
-            debit: req.body.debit,
-            bank: req.body.bank,
-            quantity: req.body.quantity
+        const lastRecord = await Details.findOne()
+            .sort({ id: -1 });
+
+        const nextId = (lastRecord?.id || 0) + 1;
+
+        const newDetails = await Details.create({
+            ...req.body,
+            id: nextId
         });
 
-        res.status(201).json({
-            message: "Details added successfully",
-            data: details
+        return res.status(201).json({
+            message: "Record saved successfully",
+            data: newDetails
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             message: error.message
         });
     }
@@ -25,7 +27,7 @@ const addDetails = async (req, res) => {
 
 const getDetails = async (req, res)=>{
     try{
-        const details = await Details.find();
+        const details = await Details.find().sort({ createdAt: -1 });
 
         res.status(201).json({
             message: "Details are fetched",
@@ -38,4 +40,54 @@ const getDetails = async (req, res)=>{
     }
 };
 
-export { addDetails, getDetails };
+const updateDetails = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updatedDetails = await Details.findByIdAndUpdate(
+            id,
+            req.body,
+            { new: true, runValidators: true }
+        );
+
+        if (!updatedDetails) {
+            return res.status(404).json({
+                message: "Record not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Details updated successfully",
+            data: updatedDetails
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+const deleteDetails = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const deleted = await Details.findByIdAndDelete(id);
+
+        if (!deleted) {
+            return res.status(404).json({
+                message: "Record not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Record deleted successfully"
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
+export { addDetails, getDetails, updateDetails, deleteDetails };
