@@ -27,7 +27,7 @@ function Home() {
     const fetchDetails = async () => {
         try {
             const response = await fetch(
-                'http://localhost:5000/api/items/get'
+                `https://ledger-yfy0.onrender.com/api/items/get`,
             );
 
             const result = await response.json();
@@ -64,7 +64,7 @@ function Home() {
 
         try {
             const response = await fetch(
-                'http://localhost:5000/api/items/add',
+                `https://ledger-yfy0.onrender.com/api/items/add`,
                 {
                     method: 'POST',
                     headers: {
@@ -101,17 +101,17 @@ function Home() {
         }
     };
 
-const handleEdit = (item) => {
-    setEditingId(item._id);
+    const handleEdit = (item) => {
+        setEditingId(item._id);
 
-    setEditRow({
-        date: item.date ? item.date.slice(0, 10) : "",
-        credit: item.credit ?? 0,
-        debit: item.debit ?? 0,
-        bank: item.bank ?? "",
-        quantity: item.quantity ?? 0
-    });
-};
+        setEditRow({
+            date: item.date ? item.date.slice(0, 10) : "",
+            credit: item.credit ?? 0,
+            debit: item.debit ?? 0,
+            bank: item.bank ?? "",
+            quantity: item.quantity ?? 0
+        });
+    };
 
     const handleEditChange = (e) => {
         setEditRow({
@@ -120,46 +120,46 @@ const handleEdit = (item) => {
         });
     };
 
-   const handleUpdate = async (id) => {
-    try {
-        const response = await fetch(
-            `http://localhost:5000/api/items/update/${id}`,
-            {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    date: editRow.date,
-                    credit: Number(editRow.credit),
-                    debit: Number(editRow.debit),
-                    bank: editRow.bank,
-                    quantity: Number(editRow.quantity)
-                })
+    const handleUpdate = async (id) => {
+        try {
+            const response = await fetch(
+                `https://ledger-yfy0.onrender.com/api/items/update/${id}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        date: editRow.date,
+                        credit: Number(editRow.credit),
+                        debit: Number(editRow.debit),
+                        bank: editRow.bank,
+                        quantity: Number(editRow.quantity)
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Failed to update");
             }
-        );
 
-        const result = await response.json();
+            setDetails((prev) =>
+                prev.map((item) =>
+                    item._id === id ? result.data : item
+                )
+            );
 
-        if (!response.ok) {
-            throw new Error(result.message || "Failed to update");
+            setEditingId(null);
+
+            alert("Record updated successfully!");
+
+        } catch (error) {
+            console.error("Update error:", error);
+            alert(error.message);
         }
-
-        setDetails((prev) =>
-            prev.map((item) =>
-                item._id === id ? result.data : item
-            )
-        );
-
-        setEditingId(null);
-
-        alert("Record updated successfully!");
-
-    } catch (error) {
-        console.error("Update error:", error);
-        alert(error.message);
-    }
-};
+    };
 
     const handleCancel = () => {
         setEditingId(null);
@@ -172,7 +172,7 @@ const handleEdit = (item) => {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/items/delete/${id}`,
+                `https://ledger-yfy0.onrender.com/api/items/delete/${id}`,
                 {
                     method: "DELETE"
                 }
